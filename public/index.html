@@ -91,6 +91,56 @@
         公開投稿のみ対応し、削除済み・非公開投稿は表示できません。
       </p>
     </section>
+   <section class="panel hidden" id="library-panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">03 / LINK COLLECTION</p>
+      <h2>URL Library</h2>
+    </div>
+    <span class="pill">BOOKMARKS</span>
+  </div>
+
+  <div class="library-form">
+    <h3>新しいURLを登録</h3>
+
+    <label for="library-name">サイト名</label>
+    <input id="library-name" type="text" placeholder="例：Google">
+
+    <label for="library-url">URL</label>
+    <input id="library-url" type="url" placeholder="https://example.com">
+
+    <label for="library-category">ジャンル</label>
+    <select id="library-category">
+      <option value="勉強">📚 勉強</option>
+      <option value="動画">🎬 動画</option>
+      <option value="ゲーム">🎮 ゲーム</option>
+      <option value="ニュース">📰 ニュース</option>
+      <option value="ツール">🛠️ ツール</option>
+      <option value="その他">🌐 その他</option>
+    </select>
+
+    <button id="library-add" class="primary">＋ URLを登録</button>
+    <p id="library-status" class="hint"></p>
+  </div>
+
+  <div class="library-list">
+    <h3>登録したサイト</h3>
+    <input id="library-search" type="search" placeholder="サイト名やURLを検索...">
+
+    <select id="library-filter">
+      <option value="all">すべてのジャンル</option>
+      <option value="勉強">📚 勉強</option>
+      <option value="動画">🎬 動画</option>
+      <option value="ゲーム">🎮 ゲーム</option>
+      <option value="ニュース">📰 ニュース</option>
+      <option value="ツール">🛠️ ツール</option>
+      <option value="その他">🌐 その他</option>
+      <option value="favorites">⭐ お気に入り</option>
+    </select>
+
+    <div id="library-items"></div>
+  </div>
+</section>
     <footer>
       <span>NODE.JS + EXPRESS</span>
       <span>STUDY HUB 2.0</span>
