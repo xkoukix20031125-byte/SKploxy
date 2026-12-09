@@ -1,8 +1,8 @@
 {
-  "name": "render-node-proxy",
-  "version": "1.0.0",
+  "name": "node-proxy-hub",
+  "version": "2.0.0",
   "private": true,
-  "description": "Allowlist-based web and API proxy for Render",
+  "description": "Allowlist-based read-only web proxy and JSON API relay for Render",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -11,6 +11,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "cheerio": "^1.0.0",
     "express": "^4.21.2"
   }
 }

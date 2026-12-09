@@ -1,55 +1,55 @@
-# Node Proxy Hub (Render)
+# Node Proxy Hub 2.0
 
-Node.js + Express で動く、Webプロキシ / APIプロキシのスターターです。
+Node.js + Express の許可リスト方式プロキシです。Renderでの稼働を想定しています。
 
-## 重要: 接続先の許可リスト
+## 2.0の変更点
 
-このアプリはオープンプロキシにならないよう、`ALLOWED_HOSTS` に登録したホストだけへ接続します。Render の Environment で、例えば次のように設定してください。
+- HTML内のリンク、画像、CSS、フォント等のURLを書き換えてプロキシ経由で取得
+- CSSの `url()` / `@import` を書き換え
+- 相対URLとリダイレクトに対応
+- サイトごとに分けた簡易Cookie保管（Renderインスタンスのメモリ内。再起動で消去）
+- 戻る・進む・再読み込み
+- 既存のJSON API Proxyを維持
+- 接続先の許可リスト、プライベートIP/ローカルホストの拒否、タイムアウト、サイズ上限
 
-```text
-ALLOWED_HOSTS=example.com,api.example.com
-```
+## 重要な制限
 
-サブドメインも許可されます（例: `www.example.com` は `example.com` に含まれます）。必要な接続先だけを登録してください。空欄のままでは外部接続できません。
+これは通常のブラウザの完全な代替ではありません。安全のため、取得したページ内のJavaScriptとフォーム送信は無効化しています。ログイン、検索フォーム、動画プレイヤー、SPA、複雑な動的サイト、外部認証などは正常に動かない場合があります。ダウンロードや大容量ファイルも対象外です。
 
-## ローカル起動
+許可リストに登録したホストだけが取得できます。`ALLOWED_HOSTS=*` のような全許可設定は使わないでください。自分が閲覧する権限のあるサイトだけを登録してください。
 
-Node.js 20 以上が必要です。
+## Renderの環境変数
 
-```bash
-npm install
-ALLOWED_HOSTS=example.com,api.example.com npm start
-```
+Render Dashboard → 対象Web Service → Environment → Environment Variables
 
-`http://localhost:3000` を開きます。
+- Key: `ALLOWED_HOSTS`
+- Value: `example.com,static.example.com`
 
-## Render デプロイ
+ドメイン名だけを入力します。`https://`、パス、クエリ文字列は不要です。サブドメインも許可対象になります。必要なCDN等のホストは個別に追加してください。
 
-1. このフォルダをGitHubリポジトリへpushします。
-2. Renderで **New + → Blueprint** を選び、リポジトリを接続します。
-3. `ALLOWED_HOSTS` に許可するホスト名を設定します。
-4. デプロイ後、RenderのURLを開きます。
+例：Xのトップページを試すなら `x.com`。ページの画像やCSSが別ホストにある場合、そのホストも追加しないと表示されません。
 
-Blueprintを使わない場合は Web Service を作成し、Build Commandを `npm install`、Start Commandを `npm start` にします。Environmentに `ALLOWED_HOSTS` を追加してください。
+## GitHubでの更新（iPadのSafari）
 
-## エンドポイント
+1. このZIPをiPadの「ファイル」アプリに保存して解凍します。
+2. GitHubで既存の `SKploxy` リポジトリを開きます。
+3. `Add file` → `Upload files` を選びます。
+4. ZIPそのものではなく、解凍したフォルダの中身をアップロードします。
+5. `server.js`、`package.json`、`render.yaml`、`README.md`、`.gitignore` と `public` フォルダ内の `index.html`、`style.css`、`script.js` をリポジトリ直下の同じ構成にします。
+6. `Commit changes` を押します。
+7. Renderが自動デプロイを開始します。完了後、サービスURLを再読み込みします。
 
-- `GET /health` — ヘルスチェック
-- `GET /web-proxy?url=https%3A%2F%2Fexample.com` — 許可済みサイトのHTMLを取得
-- `POST /api/proxy` — APIリクエストを中継
+ファイルを一括選択できない場合は、GitHubの `Add file` → `Create new file` でファイル名に `public/index.html` のように入力し、内容を貼り付けます。既存ファイルを開いて鉛筆アイコンから内容を置き換える方法でも構いません。
 
-API例:
+## 動作確認
 
-```bash
-curl -X POST https://YOUR-SERVICE.onrender.com/api/proxy \\
-  -H "Content-Type: application/json" \\
-  -d '{"url":"https://api.example.com/items","method":"GET"}'
-```
+- `https://あなたのサービス名.onrender.com/health` が `{"ok":true,...}` を返す
+- トップページで許可リスト内のURLを入力して開く
+- 画像やCSSが表示されない場合は、Renderの `ALLOWED_HOSTS` にそのサイトが利用するCDNホストを追加する
 
-POST/PUT/PATCHのbodyはJSONで渡せます。転送するヘッダーは `Content-Type`、`Accept`、`X-API-Key`、`Authorization` に限定しています。
+## セキュリティ
 
-## 制限事項
-
-- WebプロキシはHTML本文を取得してiframeに表示する簡易版です。相対パスの画像・CSS・JavaScriptの再プロキシや、複雑なWebアプリの完全な閲覧には対応していません。
-- 接続先サイトがCORS、認証、ボット対策、iframe制限などを設けている場合、表示できないことがあります。
-- 接続先ホストは管理者が許可リストで管理してください。公開前に認証・利用制限・レート制限・ログ方針を追加することを推奨します。
+- 許可リストを必ず設定してください。
+- API Proxyに秘密鍵を入力しないでください。共有端末や公開リポジトリに秘密情報を保存しないでください。
+- Render Freeのインスタンスはスリープ・再起動する場合があり、メモリ内Cookieは消えます。
+- このサンプルは読み取り専用です。認証情報の送信やフォーム送信には対応しません。
