@@ -1,6 +1,50 @@
+
 const $ = (id) => document.getElementById(id);
 
-// タブ切り替え
+// ==================================
+// NODE STUDY HUB 3.0
+// ==================================
+
+const DEFAULT_KTUBE = "https://html.cafe/x85b6e1d4";
+const DEFAULT_REDDIT = "https://www.reddit.com/";
+
+const SETTINGS_KEY = "node-study-hub-viewer-settings-v1";
+
+let viewerSettings = {};
+
+try {
+  viewerSettings = JSON.parse(
+    localStorage.getItem(SETTINGS_KEY) || "{}"
+  ) || {};
+} catch {
+  viewerSettings = {};
+}
+
+function saveViewerSettings() {
+  localStorage.setItem(
+    SETTINGS_KEY,
+    JSON.stringify(viewerSettings)
+  );
+}
+
+function validUrl(value) {
+  try {
+    const url = new URL(value.trim());
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+      return null;
+    }
+
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+// ==================================
+// TAB SWITCHING
+// ==================================
+
 document.querySelectorAll(".tab").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((tab) => {
@@ -14,169 +58,155 @@ document.querySelectorAll(".tab").forEach((button) => {
     button.classList.add("active");
 
     const panel = $(button.dataset.panel + "-panel");
+
     if (panel) {
       panel.classList.remove("hidden");
     }
   });
 });
 
-// YouTube URLから動画IDを取得
-function getYouTubeId(value) {
-  try {
-    const url = new URL(value);
-    let id = "";
+// ==================================
+// VIEWER SETTINGS
+// ==================================
 
-    if (url.hostname === "youtu.be") {
-      id = url.pathname.split("/")[1] || "";
-    } else if (
-      ["youtube.com", "www.youtube.com", "m.youtube.com"]
-        .includes(url.hostname)
-    ) {
-      if (url.pathname === "/watch") {
-        id = url.searchParams.get("v") || "";
-      } else {
-        const match = url.pathname.match(
-          /^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]+)/
-        );
-        id = match ? match[1] : "";
-      }
+function setupViewer(config) {
+  const {
+    key,
+    inputId,
+    frameId,
+    statusId,
+    defaultUrl,
+    resetId,
+    externalId,
+    fullscreenId,
+    viewerId,
+    label
+  } = config;
+
+  const input = $(inputId);
+  const frame = $(frameId);
+  const status = $(statusId);
+  const viewer = $(viewerId);
+
+  let currentUrl = validUrl(
+    viewerSettings[key] || defaultUrl
+  ) || defaultUrl;
+
+  input.value = currentUrl;
+
+  function openViewer() {
+    const url = validUrl(input.value);
+
+    if (!url) {
+      status.textContent =
+        "正しいHTTPまたはHTTPSのURLを入力してください。";
+      return;
     }
 
-    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
+    currentUrl = url;
+    input.value = url;
 
-// YouTube再生
-$("youtube-go").addEventListener("click", () => {
-  const url = $("youtube-url").value.trim();
-  const id = getYouTubeId(url);
+    viewerSettings[key] = url;
+    saveViewerSettings();
 
-  if (!id) {
-    $("youtube-status").textContent =
-      "有効なYouTube動画URLを入力してください。";
-    return;
+    frame.src = url;
+
+    status.textContent =
+      label + "の読み込みを開始しました。";
   }
 
-  $("youtube-status").textContent = "動画を読み込み中…";
+  function resetViewer() {
+    currentUrl = defaultUrl;
+    input.value = defaultUrl;
 
-  $("youtube-frame").src =
-    `https://www.youtube-nocookie.com/embed/${id}`;
+    viewerSettings[key] = defaultUrl;
+    saveViewerSettings();
 
-  $("youtube-status").textContent =
-    "公式プレイヤーを読み込みました。";
-});
+    frame.src = defaultUrl;
 
-$("youtube-url").addEventListener("keydown", (event) => {
-  if (event.key === "Enter") $("youtube-go").click();
-});
-
-// X公式ウィジェットの読み込み
-function loadXWidget() {
-  if (window.twttr && window.twttr.widgets) {
-    return Promise.resolve(window.twttr);
+    status.textContent =
+      "初期URLに戻しました。";
   }
 
-  if (window.xWidgetPromise) return window.xWidgetPromise;
+  function openExternal() {
+    const url = validUrl(input.value);
 
-  window.xWidgetPromise = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
+    if (!url) {
+      status.textContent = "URLを確認してください。";
+      return;
+    }
 
-    script.src = "https://platform.twitter.com/widgets.js";
-    script.async = true;
-    script.charset = "utf-8";
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 
-    script.onload = () => resolve(window.twttr);
-    script.onerror = () => reject(
-      new Error("Xウィジェットを読み込めませんでした。")
-    );
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+      return;
+    }
 
-    document.head.appendChild(script);
+    if (viewer.requestFullscreen) {
+      viewer.requestFullscreen().catch(() => {
+        status.textContent =
+          "全画面表示を開始できませんでした。";
+      });
+    }
+  }
+
+  $(key === "ktube" ? "youtube-go" : "x-go")
+    .addEventListener("click", openViewer);
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") openViewer();
   });
 
-  return window.xWidgetPromise;
+  $(resetId).addEventListener("click", resetViewer);
+  $(externalId).addEventListener("click", openExternal);
+  $(fullscreenId).addEventListener("click", toggleFullscreen);
+
+  frame.addEventListener("load", () => {
+    status.textContent =
+      label + "のページ読み込みが完了しました。";
+  });
+
+  frame.addEventListener("error", () => {
+    status.textContent =
+      "読み込みに失敗しました。別タブで開いてみてください。";
+  });
+
+  frame.src = currentUrl;
 }
 
-// Xの公開投稿URLを検証
-function getXPostUrl(value) {
-  try {
-    const url = new URL(value);
-
-    if (!["x.com", "www.x.com", "twitter.com", "www.twitter.com"]
-      .includes(url.hostname)) {
-      return null;
-    }
-
-    const match = url.pathname.match(
-      /^\/([a-zA-Z0-9_]{1,15})\/status\/([0-9]+)\/?$/
-    );
-
-    if (!match) return null;
-
-    return `https://x.com/${match[1]}/status/${match[2]}`;
-  } catch {
-    return null;
-  }
-}
-
-// X投稿表示
-$("x-go").addEventListener("click", async () => {
-  const url = getXPostUrl($("x-url").value.trim());
-
-  if (!url) {
-    $("x-status").textContent =
-      "有効なXの公開投稿URLを入力してください。";
-    return;
-  }
-
-  const container = $("x-container");
-
-  container.replaceChildren();
-  $("x-status").textContent = "投稿を読み込み中…";
-
-  try {
-    const blockquote = document.createElement("blockquote");
-    blockquote.className = "twitter-tweet";
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.textContent = "投稿を開く";
-
-    blockquote.appendChild(link);
-    container.appendChild(blockquote);
-
-    const twttr = await loadXWidget();
-
-    if (!twttr || !twttr.widgets) {
-      throw new Error("Xウィジェットを利用できません。");
-    }
-
-    await twttr.widgets.load(container);
-
-    $("x-status").textContent =
-      "公開投稿の表示を試みています。";
-
-  } catch (error) {
-    $("x-status").textContent = error.message;
-    container.replaceChildren();
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "X公式サイトで投稿を開く";
-
-    container.appendChild(link);
-  }
+// K-Tube
+setupViewer({
+  key: "ktube",
+  inputId: "youtube-url",
+  frameId: "youtube-frame",
+  statusId: "youtube-status",
+  defaultUrl: DEFAULT_KTUBE,
+  resetId: "youtube-reset",
+  externalId: "youtube-external",
+  fullscreenId: "youtube-fullscreen",
+  viewerId: "youtube-viewer",
+  label: "K-Tube"
 });
 
-$("x-url").addEventListener("keydown", (event) => {
-  if (event.key === "Enter") $("x-go").click();
+// Reddit
+setupViewer({
+  key: "reddit",
+  inputId: "x-url",
+  frameId: "x-frame",
+  statusId: "x-status",
+  defaultUrl: DEFAULT_REDDIT,
+  resetId: "x-reset",
+  externalId: "x-external",
+  fullscreenId: "x-fullscreen",
+  viewerId: "x-viewer",
+  label: "Reddit"
 });
 
 // ==================================
-// NODE STUDY HUB - URL LIBRARY
+// URL LIBRARY
 // ==================================
 
 const LIBRARY_KEY = "node-study-hub-links-v1";
@@ -184,18 +214,29 @@ const LIBRARY_KEY = "node-study-hub-links-v1";
 let libraryItems = [];
 
 try {
-  const saved = JSON.parse(localStorage.getItem(LIBRARY_KEY) || "[]");
+  const saved = JSON.parse(
+    localStorage.getItem(LIBRARY_KEY) || "[]"
+  );
+
   libraryItems = Array.isArray(saved) ? saved : [];
 } catch {
   libraryItems = [];
 }
 
 const libraryCategories = [
-  "勉強", "動画", "ゲーム", "ニュース", "ツール", "その他"
+  "勉強",
+  "動画",
+  "ゲーム",
+  "ニュース",
+  "ツール",
+  "その他"
 ];
 
 function saveLibrary() {
-  localStorage.setItem(LIBRARY_KEY, JSON.stringify(libraryItems));
+  localStorage.setItem(
+    LIBRARY_KEY,
+    JSON.stringify(libraryItems)
+  );
 }
 
 function makeLibraryId() {
@@ -204,29 +245,28 @@ function makeLibraryId() {
 }
 
 function validLibraryUrl(value) {
-  try {
-    const url = new URL(value);
-    return ["http:", "https:"].includes(url.protocol)
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
+  return validUrl(value);
 }
 
 function renderLibrary() {
   const container = $("library-items");
+
   if (!container) return;
 
-  const search = $("library-search").value.toLowerCase().trim();
+  const search = $("library-search")
+    .value.toLowerCase().trim();
+
   const filter = $("library-filter").value;
 
   container.replaceChildren();
 
-  const filtered = libraryItems.filter(item => {
+  const filtered = libraryItems.filter((item) => {
+    const name = String(item.name || "");
+    const url = String(item.url || "");
+
     const matchesSearch =
-      item.name.toLowerCase().includes(search) ||
-      item.url.toLowerCase().includes(search);
+      name.toLowerCase().includes(search) ||
+      url.toLowerCase().includes(search);
 
     const matchesCategory =
       filter === "all" ||
@@ -272,6 +312,7 @@ function renderLibrary() {
     actions.className = "library-actions";
 
     const favorite = document.createElement("button");
+
     favorite.textContent = item.favorite
       ? "★ お気に入り解除"
       : "☆ お気に入り";
@@ -286,19 +327,31 @@ function renderLibrary() {
     edit.textContent = "編集";
 
     edit.addEventListener("click", () => {
-      const newName = prompt("サイト名を変更", item.name);
+      const newName = prompt(
+        "サイト名を変更",
+        item.name
+      );
+
       if (newName === null) return;
 
       const trimmedName = newName.trim();
+
       if (!trimmedName) {
         alert("サイト名を入力してください。");
         return;
       }
 
-      const newUrlInput = prompt("URLを変更", item.url);
+      const newUrlInput = prompt(
+        "URLを変更",
+        item.url
+      );
+
       if (newUrlInput === null) return;
 
-      const newUrl = validLibraryUrl(newUrlInput.trim());
+      const newUrl = validLibraryUrl(
+        newUrlInput.trim()
+      );
+
       if (!newUrl) {
         alert("正しいHTTPまたはHTTPSのURLを入力してください。");
         return;
@@ -331,7 +384,7 @@ function renderLibrary() {
       if (!confirm("このURLを削除しますか？")) return;
 
       libraryItems = libraryItems.filter(
-        saved => saved.id !== item.id
+        (saved) => saved.id !== item.id
       );
 
       saveLibrary();
@@ -340,10 +393,12 @@ function renderLibrary() {
 
     actions.append(favorite, edit, remove);
     card.append(heading, link, actions);
+
     container.appendChild(card);
   }
 }
 
+// URL登録
 $("library-add").addEventListener("click", () => {
   const name = $("library-name").value.trim();
   const rawUrl = $("library-url").value.trim();
@@ -352,7 +407,8 @@ $("library-add").addEventListener("click", () => {
   const url = validLibraryUrl(rawUrl);
 
   if (!name) {
-    $("library-status").textContent = "サイト名を入力してください。";
+    $("library-status").textContent =
+      "サイト名を入力してください。";
     return;
   }
 
@@ -363,7 +419,8 @@ $("library-add").addEventListener("click", () => {
   }
 
   if (!libraryCategories.includes(category)) {
-    $("library-status").textContent = "ジャンルを確認してください。";
+    $("library-status").textContent =
+      "ジャンルを確認してください。";
     return;
   }
 
@@ -379,13 +436,21 @@ $("library-add").addEventListener("click", () => {
 
   $("library-name").value = "";
   $("library-url").value = "";
-  $("library-status").textContent = "URLを登録しました！";
+
+  $("library-status").textContent =
+    "URLを登録しました！";
 
   renderLibrary();
 });
 
-$("library-search").addEventListener("input", renderLibrary);
-$("library-filter").addEventListener("change", renderLibrary);
+$("library-search").addEventListener(
+  "input",
+  renderLibrary
+);
+
+$("library-filter").addEventListener(
+  "change",
+  renderLibrary
+);
 
 renderLibrary();
-
