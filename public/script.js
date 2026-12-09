@@ -174,3 +174,217 @@ $("x-url").addEventListener("keydown", (event) => {
   if (event.key === "Enter") $("x-go").click();
 });
 
+// ==================================
+// NODE STUDY HUB - URL LIBRARY
+// ==================================
+
+const LIBRARY_KEY = "node-study-hub-links-v1";
+
+let libraryItems = [];
+
+try {
+  const saved = JSON.parse(localStorage.getItem(LIBRARY_KEY) || "[]");
+  libraryItems = Array.isArray(saved) ? saved : [];
+} catch {
+  libraryItems = [];
+}
+
+const libraryCategories = [
+  "勉強", "動画", "ゲーム", "ニュース", "ツール", "その他"
+];
+
+function saveLibrary() {
+  localStorage.setItem(LIBRARY_KEY, JSON.stringify(libraryItems));
+}
+
+function makeLibraryId() {
+  return Date.now().toString(36) +
+    Math.random().toString(36).slice(2, 8);
+}
+
+function validLibraryUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol)
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderLibrary() {
+  const container = $("library-items");
+  if (!container) return;
+
+  const search = $("library-search").value.toLowerCase().trim();
+  const filter = $("library-filter").value;
+
+  container.replaceChildren();
+
+  const filtered = libraryItems.filter(item => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(search) ||
+      item.url.toLowerCase().includes(search);
+
+    const matchesCategory =
+      filter === "all" ||
+      (filter === "favorites"
+        ? item.favorite
+        : item.category === filter);
+
+    return matchesSearch && matchesCategory;
+  });
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "登録されたURLはありません。";
+    container.appendChild(empty);
+    return;
+  }
+
+  for (const item of filtered) {
+    const card = document.createElement("article");
+    card.className = "library-card";
+
+    const heading = document.createElement("div");
+    heading.className = "library-card-heading";
+
+    const title = document.createElement("h3");
+    title.textContent = item.name;
+
+    const category = document.createElement("span");
+    category.className = "pill";
+    category.textContent = item.category;
+
+    heading.append(title, category);
+
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = item.url;
+    link.className = "library-link";
+
+    const actions = document.createElement("div");
+    actions.className = "library-actions";
+
+    const favorite = document.createElement("button");
+    favorite.textContent = item.favorite
+      ? "★ お気に入り解除"
+      : "☆ お気に入り";
+
+    favorite.addEventListener("click", () => {
+      item.favorite = !item.favorite;
+      saveLibrary();
+      renderLibrary();
+    });
+
+    const edit = document.createElement("button");
+    edit.textContent = "編集";
+
+    edit.addEventListener("click", () => {
+      const newName = prompt("サイト名を変更", item.name);
+      if (newName === null) return;
+
+      const trimmedName = newName.trim();
+      if (!trimmedName) {
+        alert("サイト名を入力してください。");
+        return;
+      }
+
+      const newUrlInput = prompt("URLを変更", item.url);
+      if (newUrlInput === null) return;
+
+      const newUrl = validLibraryUrl(newUrlInput.trim());
+      if (!newUrl) {
+        alert("正しいHTTPまたはHTTPSのURLを入力してください。");
+        return;
+      }
+
+      const newCategory = prompt(
+        "ジャンルを入力（勉強・動画・ゲーム・ニュース・ツール・その他）",
+        item.category
+      );
+
+      if (newCategory === null) return;
+
+      if (!libraryCategories.includes(newCategory.trim())) {
+        alert("指定されたジャンルから選択してください。");
+        return;
+      }
+
+      item.name = trimmedName;
+      item.url = newUrl;
+      item.category = newCategory.trim();
+
+      saveLibrary();
+      renderLibrary();
+    });
+
+    const remove = document.createElement("button");
+    remove.textContent = "削除";
+
+    remove.addEventListener("click", () => {
+      if (!confirm("このURLを削除しますか？")) return;
+
+      libraryItems = libraryItems.filter(
+        saved => saved.id !== item.id
+      );
+
+      saveLibrary();
+      renderLibrary();
+    });
+
+    actions.append(favorite, edit, remove);
+    card.append(heading, link, actions);
+    container.appendChild(card);
+  }
+}
+
+$("library-add").addEventListener("click", () => {
+  const name = $("library-name").value.trim();
+  const rawUrl = $("library-url").value.trim();
+  const category = $("library-category").value;
+
+  const url = validLibraryUrl(rawUrl);
+
+  if (!name) {
+    $("library-status").textContent = "サイト名を入力してください。";
+    return;
+  }
+
+  if (!url) {
+    $("library-status").textContent =
+      "正しいHTTPまたはHTTPSのURLを入力してください。";
+    return;
+  }
+
+  if (!libraryCategories.includes(category)) {
+    $("library-status").textContent = "ジャンルを確認してください。";
+    return;
+  }
+
+  libraryItems.unshift({
+    id: makeLibraryId(),
+    name,
+    url,
+    category,
+    favorite: false
+  });
+
+  saveLibrary();
+
+  $("library-name").value = "";
+  $("library-url").value = "";
+  $("library-status").textContent = "URLを登録しました！";
+
+  renderLibrary();
+});
+
+$("library-search").addEventListener("input", renderLibrary);
+$("library-filter").addEventListener("change", renderLibrary);
+
+renderLibrary();
+
