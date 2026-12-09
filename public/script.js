@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 
 // ==================================
-// NODE STUDY HUB 3.0
+// NODE STUDY HUB 3.1
 // ==================================
 
 const DEFAULT_KTUBE = "https://html.cafe/x85b6e1d4";
@@ -38,6 +38,53 @@ function validUrl(value) {
     return url.href;
   } catch {
     return null;
+  }
+}
+
+// ==================================
+// YOUTUBE URL AUTO CONVERSION
+// ==================================
+
+function convertYouTubeUrl(value) {
+  const url = validUrl(value);
+
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "");
+
+    let videoId = "";
+
+    if (host === "youtu.be") {
+      videoId = parsed.pathname.split("/")[1] || "";
+    } else if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "youtube-nocookie.com"
+    ) {
+      if (parsed.pathname === "/watch") {
+        videoId = parsed.searchParams.get("v") || "";
+      } else {
+        const match = parsed.pathname.match(
+          /^\/(?:shorts|embed|live)\/([^/?]+)/
+        );
+
+        if (match) videoId = match[1];
+      }
+    } else {
+      return url;
+    }
+
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      return url;
+    }
+
+    return "https://www.youtube-nocookie.com/embed/" +
+      videoId;
+
+  } catch {
+    return url;
   }
 }
 
@@ -94,6 +141,14 @@ function setupViewer(config) {
 
   input.value = currentUrl;
 
+  function getDisplayUrl(url) {
+    if (key === "ktube") {
+      return convertYouTubeUrl(url);
+    }
+
+    return url;
+  }
+
   function openViewer() {
     const url = validUrl(input.value);
 
@@ -109,7 +164,7 @@ function setupViewer(config) {
     viewerSettings[key] = url;
     saveViewerSettings();
 
-    frame.src = url;
+    frame.src = getDisplayUrl(url);
 
     status.textContent =
       label + "の読み込みを開始しました。";
@@ -122,7 +177,7 @@ function setupViewer(config) {
     viewerSettings[key] = defaultUrl;
     saveViewerSettings();
 
-    frame.src = defaultUrl;
+    frame.src = getDisplayUrl(defaultUrl);
 
     status.textContent =
       "初期URLに戻しました。";
@@ -174,7 +229,7 @@ function setupViewer(config) {
       "読み込みに失敗しました。別タブで開いてみてください。";
   });
 
-  frame.src = currentUrl;
+  frame.src = getDisplayUrl(currentUrl);
 }
 
 // K-Tube
