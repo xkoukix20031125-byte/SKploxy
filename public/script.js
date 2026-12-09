@@ -1,4 +1,3 @@
-
 const $ = (id) => document.getElementById(id);
 
 // タブ切り替え
@@ -174,3 +173,4 @@ $("x-go").addEventListener("click", async () => {
 $("x-url").addEventListener("keydown", (event) => {
   if (event.key === "Enter") $("x-go").click();
 });
+
