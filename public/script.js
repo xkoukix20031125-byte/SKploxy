@@ -1,21 +1,22 @@
 const $ = (id) => document.getElementById(id);
 
 // タブ切り替え
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((item) => {
-      item.classList.remove("active");
+document.querySelectorAll(".tab").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.classList.remove("active");
     });
 
-    tab.classList.add("active");
+    document.querySelectorAll(".panel").forEach((panel) => {
+      panel.classList.add("hidden");
+    });
 
-    $("youtube-panel").classList.toggle(
-      "hidden", tab.dataset.panel !== "youtube"
-    );
+    button.classList.add("active");
 
-    $("x-panel").classList.toggle(
-      "hidden", tab.dataset.panel !== "x"
-    );
+    const panel = $(button.dataset.panel + "-panel");
+    if (panel) {
+      panel.classList.remove("hidden");
+    }
   });
 });
 
