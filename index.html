@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Node Proxy Hub</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand"><span class="brand-mark">N</span><span>NODE<span class="muted"> / PROXY HUB</span></span></div>
+      <span class="status"><i></i> SERVER UI</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">RENDER-READY · NODE.JS</p>
+      <h1>One hub.<br><span>Two proxy tools.</span></h1>
+      <p class="intro">許可された接続先に対して、Webページの取得とAPIリクエストの中継を行います。</p>
+    </section>
+
+    <nav class="tabs" aria-label="プロキシの種類">
+      <button class="tab active" data-panel="web">Web Proxy</button>
+      <button class="tab" data-panel="api">API Proxy</button>
+    </nav>
+
+    <section class="panel" id="web-panel">
+      <div class="panel-heading"><div><p class="eyebrow">01 / BROWSER FETCH</p><h2>Web Proxy</h2></div><span class="pill">HTML</span></div>
+      <label for="web-url">接続先URL</label>
+      <div class="input-row"><input id="web-url" type="url" placeholder="https://example.com" autocomplete="url"><button id="web-go" class="primary">開く <span>↗</span></button></div>
+      <p class="hint">許可リストに登録されたホストのHTMLを取得します。</p>
+      <div class="result-head"><span>PREVIEW / RESPONSE</span><span id="web-status">待機中</span></div>
+      <iframe id="web-frame" title="Web proxy preview" sandbox></iframe>
+    </section>
+
+    <section class="panel hidden" id="api-panel">
+      <div class="panel-heading"><div><p class="eyebrow">02 / HTTP REQUEST</p><h2>API Proxy</h2></div><span class="pill">JSON</span></div>
+      <label for="api-url">APIエンドポイント</label>
+      <input id="api-url" type="url" placeholder="https://api.example.com/v1/items">
+      <div class="field-grid">
+        <div><label for="api-method">HTTPメソッド</label><select id="api-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+        <div><label for="api-headers">ヘッダー（JSON）</label><textarea id="api-headers" rows="3" spellcheck="false" placeholder='{"Authorization":"Bearer YOUR_TOKEN"}'></textarea></div>
+      </div>
+      <label for="api-body">リクエストボディ（JSON）</label>
+      <textarea id="api-body" rows="5" spellcheck="false" placeholder='{"message":"hello"}'></textarea>
+      <button id="api-send" class="primary full">リクエストを送信 ↗</button>
+      <div class="result-head"><span>RESPONSE</span><span id="api-status">待機中</span></div>
+      <pre id="api-result">レスポンスはここに表示されます。</pre>
+    </section>
+
+    <footer><span>NODE.JS + EXPRESS</span><span>DEPLOYABLE ON RENDER</span></footer>
+  </main>
+  <script src="/script.js"></script>
+</body>
+</html>
