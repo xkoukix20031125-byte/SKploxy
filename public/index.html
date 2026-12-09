@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#101010">
   <title>Node Study Hub</title>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -22,128 +22,180 @@
       <p class="eyebrow">NODE.JS · RENDER</p>
       <h1>One hub.<br><span>Two worlds.</span></h1>
       <p class="intro">
-        YouTubeとXの公開コンテンツをログインなしで閲覧するためのハブです。
+        K-TubeとRedditをHub内で閲覧できるビューアです。
       </p>
     </section>
 
     <nav class="tabs">
-  <button class="tab active" data-panel="youtube">YouTube</button>
-  <button class="tab" data-panel="x">X Viewer</button>
-  <button class="tab" data-panel="library">URL Library</button>
-</nav>
+      <button class="tab active" data-panel="youtube">K-Tube</button>
+      <button class="tab" data-panel="x">Reddit</button>
+      <button class="tab" data-panel="library">URL Library</button>
+    </nav>
 
+    <!-- K-TUBE -->
     <section class="panel" id="youtube-panel">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">01 / VIDEO VIEWER</p>
-          <h2>YouTube</h2>
+          <h2>K-Tube</h2>
         </div>
         <span class="pill">VIDEO</span>
       </div>
 
-      <label for="youtube-url">YouTube動画URL</label>
-      <div class="input-row">
-        <input id="youtube-url" placeholder="https://www.youtube.com/watch?v=..." type="url">
-        <button id="youtube-go" class="primary">再生 ↗</button>
+      <div class="settings-box">
+        <h3>接続先設定</h3>
+        <label for="youtube-url">K-Tube URL</label>
+        <div class="input-row">
+          <input
+            id="youtube-url"
+            type="url"
+            placeholder="https://example.com"
+          >
+          <button id="youtube-go" class="primary">開く ↗</button>
+        </div>
+        <div class="settings-actions">
+          <button id="youtube-reset">初期URLに戻す</button>
+          <button id="youtube-external">別タブで開く ↗</button>
+        </div>
       </div>
 
-      <p id="youtube-status" class="hint">動画URLを入力してください。</p>
+      <p id="youtube-status" class="hint">
+        K-Tubeを読み込みます。
+      </p>
 
-      <div class="video-container">
+      <div class="viewer-toolbar">
+        <span>K-Tube VIEWER</span>
+        <button id="youtube-fullscreen" class="fullscreen-button">
+          ⛶ 全画面表示
+        </button>
+      </div>
+
+      <div class="viewer-container" id="youtube-viewer">
         <iframe
           id="youtube-frame"
-          title="YouTube Viewer"
-          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen>
+          title="K-Tube Viewer"
+          allow="fullscreen; autoplay; picture-in-picture"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin">
         </iframe>
       </div>
 
       <p class="note">
-        YouTube公式の埋め込みプレイヤーを使用します。
-        埋め込み禁止の動画は再生できない場合があります。
+        サイト側が外部埋め込みを許可していない場合、
+        Hub内では表示できないことがあります。
       </p>
     </section>
 
+    <!-- REDDIT -->
     <section class="panel hidden" id="x-panel">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">02 / SOCIAL VIEWER</p>
-          <h2>X Posts</h2>
+          <h2>Reddit</h2>
         </div>
-        <span class="pill">PUBLIC</span>
+        <span class="pill">COMMUNITY</span>
       </div>
 
-      <label for="x-url">Xの公開投稿URL</label>
-      <div class="input-row">
-        <input id="x-url" placeholder="https://x.com/user/status/..." type="url">
-        <button id="x-go" class="primary">表示 ↗</button>
+      <div class="settings-box">
+        <h3>接続先設定</h3>
+        <label for="x-url">Reddit URL</label>
+        <div class="input-row">
+          <input
+            id="x-url"
+            type="url"
+            placeholder="https://www.reddit.com/"
+          >
+          <button id="x-go" class="primary">開く ↗</button>
+        </div>
+        <div class="settings-actions">
+          <button id="x-reset">初期URLに戻す</button>
+          <button id="x-external">別タブで開く ↗</button>
+        </div>
       </div>
 
-      <p id="x-status" class="hint">公開投稿のURLを入力してください。</p>
+      <p id="x-status" class="hint">
+        Redditを読み込みます。
+      </p>
 
-      <div id="x-container" class="x-container">
-        <p class="empty">ここに公開投稿が表示されます。</p>
+      <div class="viewer-toolbar">
+        <span>REDDIT VIEWER</span>
+        <button id="x-fullscreen" class="fullscreen-button">
+          ⛶ 全画面表示
+        </button>
+      </div>
+
+      <div class="viewer-container" id="x-viewer">
+        <iframe
+          id="x-frame"
+          title="Reddit Viewer"
+          allow="fullscreen"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin">
+        </iframe>
       </div>
 
       <p class="note">
-        X公式の埋め込み機能を使用します。
-        公開投稿のみ対応し、削除済み・非公開投稿は表示できません。
+        Reddit側の埋め込み制限により表示できない場合は、
+        別タブで開くボタンを使用してください。
       </p>
     </section>
-   <section class="panel hidden" id="library-panel">
-  <div class="panel-heading">
-    <div>
-      <p class="eyebrow">03 / LINK COLLECTION</p>
-      <h2>URL Library</h2>
-    </div>
-    <span class="pill">BOOKMARKS</span>
-  </div>
 
-  <div class="library-form">
-    <h3>新しいURLを登録</h3>
+    <!-- URL LIBRARY -->
+    <section class="panel hidden" id="library-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">03 / LINK COLLECTION</p>
+          <h2>URL Library</h2>
+        </div>
+        <span class="pill">BOOKMARKS</span>
+      </div>
 
-    <label for="library-name">サイト名</label>
-    <input id="library-name" type="text" placeholder="例：Google">
+      <div class="library-form">
+        <h3>新しいURLを登録</h3>
 
-    <label for="library-url">URL</label>
-    <input id="library-url" type="url" placeholder="https://example.com">
+        <label for="library-name">サイト名</label>
+        <input id="library-name" type="text" placeholder="例：Google">
 
-    <label for="library-category">ジャンル</label>
-    <select id="library-category">
-      <option value="勉強">📚 勉強</option>
-      <option value="動画">🎬 動画</option>
-      <option value="ゲーム">🎮 ゲーム</option>
-      <option value="ニュース">📰 ニュース</option>
-      <option value="ツール">🛠️ ツール</option>
-      <option value="その他">🌐 その他</option>
-    </select>
+        <label for="library-url">URL</label>
+        <input id="library-url" type="url" placeholder="https://example.com">
 
-    <button id="library-add" class="primary">＋ URLを登録</button>
-    <p id="library-status" class="hint"></p>
-  </div>
+        <label for="library-category">ジャンル</label>
+        <select id="library-category">
+          <option value="勉強">📚 勉強</option>
+          <option value="動画">🎬 動画</option>
+          <option value="ゲーム">🎮 ゲーム</option>
+          <option value="ニュース">📰 ニュース</option>
+          <option value="ツール">🛠️ ツール</option>
+          <option value="その他">🌐 その他</option>
+        </select>
 
-  <div class="library-list">
-    <h3>登録したサイト</h3>
-    <input id="library-search" type="search" placeholder="サイト名やURLを検索...">
+        <button id="library-add" class="primary">＋ URLを登録</button>
+        <p id="library-status" class="hint"></p>
+      </div>
 
-    <select id="library-filter">
-      <option value="all">すべてのジャンル</option>
-      <option value="勉強">📚 勉強</option>
-      <option value="動画">🎬 動画</option>
-      <option value="ゲーム">🎮 ゲーム</option>
-      <option value="ニュース">📰 ニュース</option>
-      <option value="ツール">🛠️ ツール</option>
-      <option value="その他">🌐 その他</option>
-      <option value="favorites">⭐ お気に入り</option>
-    </select>
+      <div class="library-list">
+        <h3>登録したサイト</h3>
+        <input id="library-search" type="search"
+          placeholder="サイト名やURLを検索...">
 
-    <div id="library-items"></div>
-  </div>
-</section>
+        <select id="library-filter">
+          <option value="all">すべてのジャンル</option>
+          <option value="勉強">📚 勉強</option>
+          <option value="動画">🎬 動画</option>
+          <option value="ゲーム">🎮 ゲーム</option>
+          <option value="ニュース">📰 ニュース</option>
+          <option value="ツール">🛠️ ツール</option>
+          <option value="その他">🌐 その他</option>
+          <option value="favorites">⭐ お気に入り</option>
+        </select>
+
+        <div id="library-items"></div>
+      </div>
+    </section>
+
     <footer>
       <span>NODE.JS + EXPRESS</span>
-      <span>STUDY HUB 2.0</span>
+      <span>STUDY HUB 3.0</span>
     </footer>
   </main>
 
